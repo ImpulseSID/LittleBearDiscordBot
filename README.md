@@ -2,7 +2,7 @@
 
 A lightweight, single-process `discord.py` bot designed to run comfortably within **512 MB RAM** (such as [Wispbyte](https://wispbyte.com/) free tier), combining two automated features:
 
-1. **RTX 5070 Desktop GPU Price Tracker (India):** Scrapes 10 trusted Indian PC hardware stores twice daily (at configurable IST times) and posts the **5 lowest in-stock prices** with direct store links, price-drop alerts, and historical lows.
+1. **RTX 5070 Desktop GPU Price Tracker (India):** Scrapes 10 trusted Indian PC hardware stores once daily (at a configurable IST time) and posts the **5 lowest in-stock prices** with direct store links, price-drop alerts, and historical lows.
 2. **2027 AI/ML & SWE Job Alerts:** Monitors reputable company career boards (Greenhouse, Lever, Ashby) and curated 2027-batch/remote tech boards for **Intern-to-FTE (PPO)**, **Full-Time**, and **paid 2027-batch Internships** tailored for B.Tech CSE (AI/ML) students graduating in May 2027, with SQLite deduplication so the same job is never posted twice.
 
 ---
@@ -51,9 +51,9 @@ A lightweight, single-process `discord.py` bot designed to run comfortably withi
 | Command | Permission | Description |
 |---|---|---|
 | `/prices` | Everyone | Scrape all 10 stores right now and show the 5 lowest in-stock RTX 5070 prices |
-| `/set-channel <channel>` | Manage Server | Set the channel for automatic twice-daily price updates |
-| `/set-times <time1> <time2>` | Manage Server | Set the 2 daily check times in 24h `HH:MM` IST (e.g. `09:00` and `21:00`) |
-| `/toggle-auto <enabled>` | Manage Server | Pause or resume automatic twice-daily price posts |
+| `/set-channel <channel>` | Manage Server | Set the channel for automatic daily price updates |
+| `/set-time <time>` | Manage Server | Set the daily check time in 24h `HH:MM` IST (e.g. `09:00`) |
+| `/toggle-auto <enabled>` | Manage Server | Pause or resume automatic daily price posts |
 | `/set-alert <max_price_inr> [role]` | Manage Server | Set an INR target price alert with optional role ping (`0` to clear) |
 | `/status` | Everyone | View current channel, schedule, next check time, and alert threshold |
 | `/stores` | Everyone | View monitored Indian stores and their status from the last scrape |
@@ -62,7 +62,7 @@ A lightweight, single-process `discord.py` bot designed to run comfortably withi
 ### AI/ML 2027 Job Alerts
 | Command | Permission | Description |
 |---|---|---|
-| `/job-setup <channel> [interval_hours] [ping_role]` | Manage Server | Set the job alerts channel, check interval (`1–24h`, default `6h`), and optional role ping |
+| `/job-setup <channel> [interval_hours] [ping_role]` | Manage Server | Set the job alerts channel, check interval (`1–24h`, default `24h`), and optional role ping |
 | `/jobs-now [query]` | Everyone | Fetch matching AI/ML & SWE roles right now (optional keyword like `genai`, `llm`, `python`) |
 | `/job-toggle <enabled>` | Manage Server | Pause or resume automatic job alerts |
 | `/job-status` | Everyone | View current job alert channel, interval, and total tracked jobs |
@@ -109,6 +109,6 @@ cp .env.example .env       # add your DISCORD_TOKEN
 2. **Wispbyte Configuration:**
    - Upload the repo files (or set **Git Repo Address** to `https://github.com/ImpulseSID/LittleBearDiscordBot.git` in **Configuration → Startup**).
    - Set **App py file** to `bot.py` and keep `User Uploaded Files` off so Wispbyte installs `requirements.txt` automatically.
-   - Add `DISCORD_TOKEN` (and optional `BOT_TIMEZONE=Asia/Kolkata`, `DB_PATH=data/bot.db`, `DEFAULT_TIME_1=09:00`, `DEFAULT_TIME_2=21:00`) under **Configuration → Environment** (`/.env`).
+   - Add `DISCORD_TOKEN` (and optional `BOT_TIMEZONE=Asia/Kolkata`, `DB_PATH=data/bot.db`, `DEFAULT_TIME_1=09:00`) under **Configuration → Environment** (`/.env`).
 3. **Start & Configure in Discord:**
-   - Start the server, then run `/set-channel`, `/set-times`, `/prices`, `/job-setup`, and `/jobs-now` in Discord.
+   - Start the server, then run `/set-channel`, `/set-time`, `/prices`, `/job-setup`, and `/jobs-now` in Discord.

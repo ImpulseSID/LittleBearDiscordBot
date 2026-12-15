@@ -50,7 +50,7 @@ class JobConfig:
     guild_id: int
     channel_id: Optional[int]
     enabled: bool = True
-    interval_hours: int = 6
+    interval_hours: int = 24
     ping_role_id: Optional[int] = None
     last_checked_at: Optional[str] = None
 
@@ -120,7 +120,6 @@ class Storage:
 
     def get_guild_config(self, guild_id: int) -> GuildConfig:
         default_t1 = os.getenv("DEFAULT_TIME_1", "09:00")
-        default_t2 = os.getenv("DEFAULT_TIME_2", "21:00")
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT * FROM guild_configs WHERE guild_id = ?", (guild_id,)
@@ -130,7 +129,7 @@ class Storage:
                     guild_id=guild_id,
                     channel_id=None,
                     time_1=default_t1,
-                    time_2=default_t2,
+                    time_2=default_t1,
                 )
             return GuildConfig(
                 guild_id=row["guild_id"],

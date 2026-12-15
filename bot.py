@@ -134,16 +134,13 @@ def build_jobs_embed(
 
 
 def next_scheduled_run(cfg: GuildConfig, now: Optional[datetime] = None) -> datetime:
-    """Compute the next scheduled datetime in BOT_TZ for a guild config."""
+    """Compute the next scheduled daily datetime in BOT_TZ for a guild config."""
     current = now or datetime.now(BOT_TZ)
-    candidates: list[datetime] = []
-    for t_str in (cfg.time_1, cfg.time_2):
-        hour, minute = map(int, t_str.split(":"))
-        dt = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
-        if dt <= current:
-            dt += timedelta(days=1)
-        candidates.append(dt)
-    return min(candidates)
+    hour, minute = map(int, cfg.time_1.split(":"))
+    dt = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if dt <= current:
+        dt += timedelta(days=1)
+    return dt
 
 
 class PriceTrackerBot(commands.Bot):
@@ -186,8 +183,6 @@ class PriceTrackerBot(commands.Bot):
         for cfg in active_configs:
             if cfg.time_1 == hhmm and cfg.last_posted_slot_1 != today_key:
                 due_guilds.append((cfg, 1))
-            elif cfg.time_2 == hhmm and cfg.last_posted_slot_2 != today_key:
-                due_guilds.append((cfg, 2))
 
         if not due_guilds:
             return
@@ -328,38 +323,29 @@ async def cmd_prices(interaction: discord.Interaction) -> None:
 
 
 @bot.tree.command(
-    name="set-times",
-    description="Set the 2 daily check times (24-hour HH:MM in IST, e.g. 09:00 and 21:00).",
+    name="set-time",
+    description="Set the daily check time (24-hour HH:MM in IST, e.g. 09:00).",
 )
 @app_commands.describe(
-    time1="First daily check time in 24h HH:MM IST (e.g. 09:00)",
-    time2="Second daily check time in 24h HH:MM IST (e.g. 21:00)",
+    time="Daily check time in 24h HH:MM IST (e.g. 09:00)",
 )
 @app_commands.checks.has_permissions(manage_guild=True)
-async def cmd_set_times(
-    interaction: discord.Interaction, time1: str, time2: str
+async def cmd_set_time(
+    interaction: discord.Interaction, time: str
 ) -> None:
     if interaction.guild_id is None:
         await interaction.response.send_message("This command can only be used in a server.", ephemeral=True)
         return
 
     try:
-        t1 = validate_time_str(time1)
-        t2 = validate_time_str(time2)
+        t1 = validate_time_str(time)
     except ValueError as exc:
         await interaction.response.send_message(str(exc), ephemeral=True)
         return
 
-    if t1 == t2:
-        await interaction.response.send_message(
-            "Please provide two different times for the twice-daily checks.",
-            ephemeral=True,
-        )
-        return
-
     cfg = bot.storage.get_guild_config(interaction.guild_id)
     cfg.time_1 = t1
-    cfg.time_2 = t2
+    cfg.time_2 = t1
     cfg.last_posted_slot_1 = None
     cfg.last_posted_slot_2 = None
     bot.storage.upsert_guild_config(cfg)
@@ -370,7 +356,7 @@ async def cmd_set_times(
         else "Now run `/set-channel` to choose where daily updates should be posted."
     )
     await interaction.response.send_message(
-        f"Daily check times updated to **{t1}** and **{t2}** ({BOT_TZ_NAME}). {channel_note}"
+        f"Daily check time updated to **{t1}** ({BOT_TZ_NAME}). {channel_note}"
     )
 
 
@@ -394,13 +380,13 @@ async def cmd_set_channel(
 
     await interaction.response.send_message(
         f"Daily RTX 5070 price updates will be posted in {channel.mention} "
-        f"at **{cfg.time_1}** and **{cfg.time_2}** ({BOT_TZ_NAME})."
+        f"at **{cfg.time_1}** ({BOT_TZ_NAME})."
     )
 
 
 @bot.tree.command(
     name="toggle-auto",
-    description="Enable or pause automatic twice-daily price posts in this server.",
+    description="Enable or pause automatic daily price posts in this server.",
 )
 @app_commands.describe(enabled="True to enable automatic posts, False to pause them")
 @app_commands.checks.has_permissions(manage_guild=True)
@@ -413,7 +399,7 @@ async def cmd_toggle_auto(interaction: discord.Interaction, enabled: bool) -> No
     cfg.enabled = enabled
     bot.storage.upsert_guild_config(cfg)
     state = "enabled ✅" if enabled else "paused ⏸️"
-    await interaction.response.send_message(f"Automatic twice-daily price posts are now **{state}**.")
+    await interaction.response.send_message(f"Automatic daily price posts are now **{state}**.")
 
 
 @bot.tree.command(
@@ -475,8 +461,8 @@ async def cmd_status(interaction: discord.Interaction) -> None:
         inline=True,
     )
     embed.add_field(
-        name=f"Check Times ({BOT_TZ_NAME})",
-        value=f"`{cfg.time_1}` and `{cfg.time_2}`",
+        name=f"Check Time ({BOT_TZ_NAME})",
+        value=f"`{cfg.time_1}`",
         inline=True,
     )
     embed.add_field(
@@ -558,14 +544,14 @@ async def cmd_history(interaction: discord.Interaction) -> None:
 )
 @app_commands.describe(
     channel="Channel where new job alerts will be posted",
-    interval_hours="How often to check for new jobs in hours (1 to 24, default 6)",
+    interval_hours="How often to check for new jobs in hours (1 to 24, default 24)",
     ping_role="Optional role to ping when new matching jobs are found",
 )
 @app_commands.checks.has_permissions(manage_guild=True)
 async def cmd_job_setup(
     interaction: discord.Interaction,
     channel: discord.TextChannel,
-    interval_hours: app_commands.Range[int, 1, 24] = 6,
+    interval_hours: app_commands.Range[int, 1, 24] = 24,
     ping_role: Optional[discord.Role] = None,
 ) -> None:
     if interaction.guild_id is None:
